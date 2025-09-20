@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Tracking Location</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0; padding: 0;
+      background: #f5f5f5;
+    }
+    #loginBox {
+      position: fixed;
+      top: 10px; right: 10px;
+      background: white;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    #dashboard {
+      display: none;
+      padding: 20px;
+    }
+    nav {
+      background: #333;
+      color: white;
+      padding: 10px;
+    }
+    nav button {
+      margin-right: 10px;
+      background: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #statusList {
+      margin-top: 20px;
+      background: white;
+      padding: 10px;
+      border-radius: 6px;
+    }
+    #klikBtn {
+      display: block;
+      margin: 100px auto;
+      padding: 15px 30px;
+      font-size: 18px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Tombol untuk user -->
+  <button id="klikBtn">Klik</button>
+
+  <!-- Login Admin -->
+  <div id="loginBox">
+    <input type="text" id="username" placeholder="Username"><br>
+    <input type="password" id="password" placeholder="Password"><br>
+    <button id="loginBtn">Login</button>
+  </div>
+
+  <!-- Dashboard Admin -->
+  <div id="dashboard">
+    <nav>
+      <button onclick="showPage('home')">Home</button>
+      <button onclick="showPage('status')">Status</button>
+      <button onclick="logout()">Logout</button>
+    </nav>
+    <div id="homePage">
+      <h2>Selamat Datang, Admin</h2>
+      <p>Gunakan menu di atas untuk melihat data pengguna.</p>
+    </div>
+    <div id="statusPage" style="display:none;">
+      <h2>Status Klik Pengguna</h2>
+      <div id="statusList"></div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+    import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDzpYf4daGGhVUgaGWFzVGHVZgDcMqBYzU",
+      authDomain: "nurax123-a9f0d.firebaseapp.com",
+      databaseURL: "https://nurax123-a9f0d-default-rtdb.firebaseio.com",
+      projectId: "nurax123-a9f0d",
+      storageBucket: "nurax123-a9f0d.firebasestorage.app",
+      messagingSenderId: "525588295838",
+      appId: "1:525588295838:web:e866f220179f8ffd7bcb8f",
+      measurementId: "G-MMR43N0NWL"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // === Tombol Klik ===
+    document.getElementById("klikBtn").addEventListener("click", () => {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const device = navigator.userAgent;
+          const data = {
+            latitude: lat,
+            longitude: lng,
+            device: device,
+            time: new Date().toLocaleString()
+          };
+          push(ref(db, "clicks"), data);
+          alert("Lokasi berhasil direkam!");
+        }, err => {
+          alert("Izin lokasi ditolak.");
+        });
+      } else {
+        alert("Browser tidak mendukung geolokasi.");
+      }
+    });
+
+    // === Login Admin ===
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      const user = document.getElementById("username").value;
+      const pass = document.getElementById("password").value;
+      if (user === "admin" && pass === "admin") {
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+        document.getElementById("klikBtn").style.display = "none"; // sembunyikan tombol Klik
+        showPage('home'); // langsung buka Home
+        loadStatus();
+      } else {
+        alert("Username atau password salah!");
+      }
+    });
+
+    // === Fungsi harus diikat ke window agar bisa dipanggil dari HTML ===
+    window.logout = function () {
+      document.getElementById("dashboard").style.display = "none";
+      document.getElementById("loginBox").style.display = "block";
+      document.getElementById("klikBtn").style.display = "block"; // tampilkan lagi tombol Klik
+    }
+
+    window.showPage = function (page) {
+      document.getElementById("homePage").style.display = "none";
+      document.getElementById("statusPage").style.display = "none";
+      if (page === "home") document.getElementById("homePage").style.display = "block";
+      if (page === "status") document.getElementById("statusPage").style.display = "block";
+    }
+
+    // === Load Data Klik ===
+    function loadStatus() {
+      const list = document.getElementById("statusList");
+      const clicksRef = ref(db, "clicks");
+      onValue(clicksRef, snapshot => {
+        list.innerHTML = "";
+        snapshot.forEach(child => {
+          const val = child.val();
+          const div = document.createElement("div");
+          div.textContent = `📍 ${val.latitude}, ${val.longitude} | 📱 ${val.device} | ⏰ ${val.time}`;
+          list.appendChild(div);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
